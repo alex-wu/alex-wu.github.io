@@ -31,3 +31,47 @@ public/pagefind
 
 # docker compose
 compose.override.yaml
+
+# --- own additions (not from AstroPaper) ---
+# This repo is public. Anything not ignored here can end up on the internet.
+
+# local design research, never published
+research/
+
+# private working folders: put anything not meant for the site here
+private/
+notes-private/
+*.private.*
+
+# secrets and credentials
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets*.json
+service-account*.json
+.npmrc
+.netrc
+
+# local tool settings
+*.local.json
+*.local.toml
+*.local.md
+
+# OS and editor leftovers
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.log
+~$*
