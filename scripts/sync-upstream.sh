@@ -1,24 +1,38 @@
 #!/usr/bin/env bash
-# Merge an AstroPaper release into a throwaway branch and test it.
+# Apply an AstroPaper release to this site, on a throwaway branch, and test it.
 #
 #   scripts/sync-upstream.sh <tag> [base-branch]   start a sync (base defaults to draft)
 #   scripts/sync-upstream.sh --check               re-run install + lint + build
 #
-# Never commits. Never pushes.
+# This repository does not contain AstroPaper's git history: the site is a
+# snapshot of the theme plus the owner's own commits, so only the owner is a
+# contributor. A sync therefore never merges upstream commits. It takes the
+# changes between the theme release the site is on and the target release, as
+# a diff, and applies them with a three-way merge. The result is committed by
+# the owner as one ordinary commit.
+#
+# The current theme release is read from "version" in package.json, which the
+# theme bumps on every release and this site never edits by hand.
+#
+# Never commits. Never pushes. Upstream tags are kept locally as upstream/v*;
+# .githooks/pre-push refuses to push them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+UPSTREAM_URL="${UPSTREAM_URL:-https://github.com/satnaing/astro-paper.git}"
+
 # --- policy -------------------------------------------------------------------
 
-# Upstream files replaced here. Our version always wins.
+# Upstream files replaced here. Upstream changes to them are not applied; the
+# script lists them so you can port anything useful by hand.
 KEEP_OURS=(
   "README.md"
   "src/content/pages/about.md"
   "public/favicon.svg"
 )
 
-# Upstream paths removed here. Anything upstream adds or changes under them is
-# dropped. Own files under these paths (own posts, own workflows) are untouched.
+# Upstream paths removed here. Upstream changes under them are not applied.
+# Own files under these paths (own posts, own workflows) are untouched.
 DROP_PATHS=(
   "src/content/posts/"
   "public/default-og.jpg"
@@ -44,6 +58,17 @@ run_checks() {
   pnpm run build
 }
 
+setup_upstream() {
+  if ! git remote get-url upstream >/dev/null 2>&1; then
+    git remote add upstream "$UPSTREAM_URL"
+  fi
+  # Release tags only, stored as upstream/vX.Y.Z so they never mix with ours.
+  git config remote.upstream.tagOpt --no-tags
+  git config --replace-all remote.upstream.fetch '+refs/tags/v*:refs/tags/upstream/v*'
+  # Nothing is ever pushed to AstroPaper.
+  git config remote.upstream.pushurl "no-push://upstream-is-read-only"
+}
+
 if [[ "${1:-}" == "--check" ]]; then
   run_checks
   say "Checks passed. Preview with: pnpm run preview"
@@ -53,6 +78,8 @@ fi
 tag="${1:-}"
 base="${2:-draft}"
 
+setup_upstream
+
 if [[ -z "$tag" ]]; then
   git fetch --quiet upstream || true
   echo "Usage: scripts/sync-upstream.sh <tag> [base-branch]"
@@ -61,48 +88,52 @@ if [[ -z "$tag" ]]; then
   exit 1
 fi
 
-ref="refs/tags/upstream/$tag"
+current="v$(node -p "require('./package.json').version")"
+from="refs/tags/upstream/$current"
+to="refs/tags/upstream/$tag"
 branch="sync/astropaper-$tag"
 
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] \
   || die "Working tree has uncommitted changes. Commit or stash first."
 
-say "Fetching AstroPaper"
+say "Fetching AstroPaper release tags"
 git fetch upstream
-git rev-parse --verify --quiet "$ref" >/dev/null \
+git rev-parse --verify --quiet "$from" >/dev/null \
+  || die "No upstream tag for the current theme version $current (from package.json)."
+git rev-parse --verify --quiet "$to" >/dev/null \
   || die "No such release: $tag (see: git tag -l 'upstream/v*')"
 git rev-parse --verify --quiet "$base" >/dev/null \
   || die "No such base branch: $base"
+[[ "$current" != "$tag" ]] || { say "Already on $tag. Nothing to do."; exit 0; }
 
-if git merge-base --is-ancestor "$ref" "$base"; then
-  say "$base already contains $tag. Nothing to do."
-  exit 0
-fi
+excludes=()
+for path in "${KEEP_OURS[@]}" "${DROP_PATHS[@]}"; do
+  excludes+=(":(exclude)$path")
+done
+
+patch="$(mktemp)"
+trap 'rm -f "$patch"' EXIT
+git diff --binary --full-index "$from" "$to" -- . "${excludes[@]}" > "$patch"
 
 say "Creating $branch from $base"
 git switch -c "$branch" "$base"
 
-say "Merging $tag (no commit yet)"
-git merge --no-ff --no-commit "$ref" || true
+say "AstroPaper $current -> $tag changes these files"
+git diff --stat=100 "$from" "$to" -- . "${excludes[@]}" | sed 's/^/  /'
 
-say "Applying policy"
-in_head() { git cat-file -e "HEAD:$1" 2>/dev/null; }
+kept="$(git diff --name-only "$from" "$to" -- "${KEEP_OURS[@]}")"
+if [[ -n "$kept" ]]; then
+  say "Upstream also changed files this site replaces (not applied, review by hand)"
+  echo "$kept" | sed 's/^/  /'
+  echo "  See: git diff $from $to -- <file>"
+fi
 
-# Dropped paths: whatever the merge brought in that we do not have goes away.
-while IFS= read -r -d '' path; do
-  if ! in_head "$path"; then
-    git rm -f -q --ignore-unmatch -- "$path"
-    echo "  dropped  $path"
-  fi
-done < <(git ls-files -z -- "${DROP_PATHS[@]}" | sort -zu)
-
-# Kept files: restore our version whatever upstream did.
-for path in "${KEEP_OURS[@]}"; do
-  if in_head "$path" && ! git diff --quiet HEAD -- "$path" 2>/dev/null; then
-    git checkout HEAD -- "$path"
-    echo "  kept ours  $path"
-  fi
-done
+if [[ -s "$patch" ]]; then
+  say "Applying the changes (three-way)"
+  git apply --3way --index "$patch" || true
+else
+  say "No changes to apply outside kept and dropped paths"
+fi
 
 conflicts="$(git diff --name-only --diff-filter=U)"
 if [[ -n "$conflicts" ]]; then
@@ -113,18 +144,19 @@ if [[ -n "$conflicts" ]]; then
 These should all be AstroPaper files this site has edited.
 For each: open it, keep upstream's change plus our edit, then: git add <file>
 When none remain, run: scripts/sync-upstream.sh --check
-To abandon: git merge --abort && git switch $base && git branch -D $branch
+To abandon: git reset --hard && git switch $base && git branch -D $branch
 EOF
   exit 2
 fi
 
 run_checks
 
-say "Merge is staged and builds. Next steps"
+say "Changes are staged and build. Next steps"
 cat <<EOF
-  pnpm run preview                 # click through home, about, a post, search
-  git commit                       # concludes the merge (keep the default message)
+  pnpm run preview                       # then, in another terminal:
+  scripts/verify-features.sh
+  git commit -m "chore: sync AstroPaper $tag"
   git switch $base
-  git merge --ff-only $branch      # never squash or rebase a sync merge
+  git merge --ff-only $branch
   git branch -d $branch
 EOF

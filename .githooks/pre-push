@@ -23,6 +23,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     continue
   fi
 
+  # 0. AstroPaper's release tags stay local: they would bring the theme's
+  #    history (and its contributors) into this repository.
+  if [[ "$local_ref" == refs/tags/upstream/* || "$remote_ref" == refs/tags/upstream/* ]]; then
+    fail "refusing to push AstroPaper tag $local_ref" \
+         "Upstream tags are for scripts/sync-upstream.sh only. Push branches, not upstream/* tags."
+  fi
+
   # Determine the commit range being pushed.
   if [[ "$remote_sha" == "$zero_sha" ]]; then
     # New branch — check all commits on it that aren't on main.
@@ -33,6 +40,12 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
   # 1. Block any commit with a "pre:" prefix from being pushed.
   for sha in $range; do
+    # Every commit is the owner's: no upstream history, no other authors.
+    author=$(git log -1 --format=%ae "$sha")
+    if [[ "$author" != "3050328+alex-wu@users.noreply.github.com" ]]; then
+      fail "commit $sha is authored by '$author', not the site owner" \
+           "Never merge or cherry-pick AstroPaper commits; apply releases with scripts/sync-upstream.sh. Re-author own commits with: git commit --amend --reset-author (author.* set to the owner)."
+    fi
     msg=$(git log -1 --format=%s "$sha")
     if [[ "$msg" =~ ^pre: ]]; then
       fail "commit $sha has message '$msg' — pre: snapshots are local-only" \
