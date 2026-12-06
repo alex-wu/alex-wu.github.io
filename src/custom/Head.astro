@@ -8,3 +8,10 @@ type Props = {
   description: string;
 };
 ---
+
+<!-- Opt out of AI training and text-and-data mining. Search engines are
+     unaffected: they ignore robots values they do not support. -->
+<meta name="robots" content="noai, noimageai" />
+<!-- W3C TDMRep: rights reserved for text and data mining (EU CDSM Art. 4).
+     Site-wide file: /.well-known/tdmrep.json -->
+<meta name="tdm-reservation" content="1" />
