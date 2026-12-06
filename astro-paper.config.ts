@@ -28,8 +28,10 @@ export default defineAstroPaperConfig({
   },
   socials: [
     { name: "github",   url: "https://github.com/alex-wu" },
+    { name: "linkedin", url: "https://www.linkedin.com/in/alexwuh/", linkTitle: "Alex Wu on LinkedIn" },
   ],
   shareLinks: [
+    { name: "linkedin", url: "https://www.linkedin.com/sharing/share-offsite/?url=", linkTitle: "Share this post on LinkedIn" },
     { name: "whatsapp", url: "https://wa.me/?text=" },
     { name: "facebook", url: "https://www.facebook.com/sharer.php?u=" },
     { name: "x",        url: "https://x.com/intent/post?url=" },
