@@ -1,5 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
+import config from "@/config";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { toTransitionName } from "@/utils/toTransitionName";
 import Datetime from "./Datetime.astro";
@@ -10,22 +12,64 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 
-const { title, description, ...props } = data;
+const { title, description, ogImage, ...props } = data;
+
+const postUrl = getPostUrl(id, filePath, Astro.currentLocale);
+// Thumbnail (16:9, cropped to fit): `ogImage`, else the generated social image.
+const thumb =
+  ogImage ??
+  (config.features.dynamicOgImage
+    ? `${postUrl.replace(/\/+$/, "")}/index.png`
+    : undefined);
+const thumbClass =
+  "border-border aspect-video w-full rounded-sm border object-cover";
 ---
 
-<li class="my-6">
-  <a
-    href={getPostUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "text-accent inline-block text-lg font-medium",
-      "decoration-dashed underline-offset-4 hover:underline",
-      "focus-visible:no-underline focus-visible:underline-offset-0",
-    ]}
-  >
-    <Heading transition:name={toTransitionName(id)}>
-      {title}
-    </Heading>
-  </a>
-  <Datetime {...props} />
-  <p>{description}</p>
+<li class="my-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+  {
+    thumb && (
+      <a
+        href={postUrl}
+        tabindex="-1"
+        aria-hidden="true"
+        class="order-last w-full shrink-0 sm:order-none sm:mt-1 sm:w-[30%]"
+      >
+        {typeof thumb === "string" ? (
+          <img
+            src={thumb}
+            alt=""
+            width="1200"
+            height="630"
+            loading="lazy"
+            decoding="async"
+            class={thumbClass}
+          />
+        ) : (
+          <Image
+            src={thumb}
+            alt=""
+            widths={[320, 640, 960, 1280]}
+            sizes="(min-width: 640px) 240px, 100vw"
+            class={thumbClass}
+          />
+        )}
+      </a>
+    )
+  }
+  <div class="min-w-0">
+    <a
+      href={postUrl}
+      class:list={[
+        "text-accent inline-block text-lg font-medium",
+        "decoration-dashed underline-offset-4 hover:underline",
+        "focus-visible:no-underline focus-visible:underline-offset-0",
+      ]}
+    >
+      <Heading transition:name={toTransitionName(id)}>
+        {title}
+      </Heading>
+    </a>
+    <Datetime {...props} />
+    <p>{description}</p>
+  </div>
 </li>

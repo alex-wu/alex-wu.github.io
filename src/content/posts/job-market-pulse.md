@@ -4,6 +4,7 @@ description: "A free, self-running data pipeline and dashboard that tracks 10,00
 pubDatetime: 2026-12-06T12:00:00Z
 featured: true
 draft: false
+ogImage: ../../assets/images/posts/job-market-pulse/dashboard-overview.jpg
 tags:
   - projects
   - data-engineering
