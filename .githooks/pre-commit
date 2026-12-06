@@ -13,14 +13,21 @@ fail() {
   exit 1
 }
 
-# 1. Block real-email author. Must be a GitHub noreply address.
-email=$(git config user.email || true)
-if [[ -z "$email" ]]; then
-  fail "git user.email is not set" \
-       "git config user.email \"<id>+<username>@users.noreply.github.com\""
+# 1. Identity. Author and committer must both be a GitHub noreply address.
+author_ident=$(git var GIT_AUTHOR_IDENT 2>/dev/null || true)
+author_email=$(sed -n 's/.*<\(.*\)>.*/\1/p' <<< "$author_ident")
+if [[ -z "$author_email" ]]; then
+  fail "no author email is set" \
+       "git config author.email \"3050328+alex-wu@users.noreply.github.com\""
 fi
-if [[ "$email" != *@users.noreply.github.com ]]; then
-  fail "author email '$email' is not a GitHub noreply address" \
+if [[ "$author_email" != *@users.noreply.github.com ]]; then
+  fail "author email '$author_email' is not a GitHub noreply address" \
+       "git config user.email \"3050328+alex-wu@users.noreply.github.com\""
+fi
+committer_ident=$(git var GIT_COMMITTER_IDENT 2>/dev/null || true)
+committer_email=$(sed -n 's/.*<\(.*\)>.*/\1/p' <<< "$committer_ident")
+if [[ "$committer_email" != *@users.noreply.github.com ]]; then
+  fail "committer email '$committer_email' is not a GitHub noreply address" \
        "git config user.email \"3050328+alex-wu@users.noreply.github.com\""
 fi
 
