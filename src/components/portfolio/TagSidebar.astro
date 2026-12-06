@@ -1,0 +1,127 @@
+---
+// Post filters for the posts, tag and year listings: all posts, tags, years.
+// Wide screens (xl): a column in the right margin next to the list.
+// Narrower screens: a collapsed "Filter" toggle above the list.
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { postFilter } from "@/utils/postFilter";
+import { slugifyStr } from "@/utils/slugify";
+import config from "@/config";
+import { postYear } from "./postYear";
+
+type Props = { activeTag?: string; activeYear?: string };
+const { activeTag, activeYear } = Astro.props;
+const isAll = !activeTag && !activeYear;
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const url = (path: string) => getRelativeLocaleUrl(locale, path);
+const posts = (await getCollection("posts")).filter(postFilter);
+
+const tagCounts = new Map<string, { name: string; count: number }>();
+const yearCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const name of post.data.tags) {
+    const slug = slugifyStr(name);
+    const entry = tagCounts.get(slug) ?? { name, count: 0 };
+    entry.count += 1;
+    tagCounts.set(slug, entry);
+  }
+  const year = postYear(post);
+  yearCounts.set(year, (yearCounts.get(year) ?? 0) + 1);
+}
+
+const tags = [...tagCounts.entries()]
+  .map(([slug, { name, count }]) => ({
+    label: name,
+    count,
+    href: url(`tags/${slug}/`),
+    active: slug === activeTag,
+  }))
+  .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+const years = [...yearCounts.entries()]
+  .sort(([a], [b]) => b.localeCompare(a))
+  .map(([year, count]) => ({
+    label: year,
+    count,
+    href: url(`years/${year}/`),
+    active: year === activeYear,
+  }));
+const all = {
+  label: "All posts",
+  count: posts.length,
+  href: url("posts/"),
+  active: isAll,
+};
+
+const groups = [
+  { title: "Years", items: years },
+  { title: "Tags", items: tags },
+];
+const linkClass = (active: boolean) =>
+  active ? "text-accent font-semibold" : "hover:text-accent";
+---
+
+<nav aria-label="Filter posts" data-pagefind-ignore>
+  <details class="mb-6 text-sm xl:hidden">
+    <summary class="cursor-pointer select-none">
+      Filter by year or tag
+    </summary>
+    <div class="mt-2 space-y-2">
+      <a
+        href={all.href}
+        class={linkClass(all.active)}
+        aria-current={all.active ? "page" : undefined}
+      >
+        {all.label}{" "}
+        <span class="text-muted-foreground">({all.count})</span>
+      </a>
+      {
+        groups.map(({ title, items }) => (
+          <p class="flex flex-wrap gap-x-3 gap-y-1">
+            <span class="text-muted-foreground">{title}:</span>
+            {items.map(({ label, count, href, active }) => (
+              <a
+                href={href}
+                class={linkClass(active)}
+                aria-current={active ? "page" : undefined}
+              >
+                {label} <span class="text-muted-foreground">({count})</span>
+              </a>
+            ))}
+          </p>
+        ))
+      }
+    </div>
+  </details>
+
+  <div class="absolute top-0 left-full ml-10 hidden w-48 text-sm xl:block">
+    <a
+      href={all.href}
+      class={linkClass(all.active)}
+      aria-current={all.active ? "page" : undefined}
+    >
+      {all.label}{" "}
+      <span class="text-muted-foreground">({all.count})</span>
+    </a>
+    {
+      groups.map(({ title, items }) => (
+        <>
+          <h2 class="mt-5 mb-2 font-semibold">{title}</h2>
+          <ul class="space-y-1">
+            {items.map(({ label, count, href, active }) => (
+              <li>
+                <a
+                  href={href}
+                  class={linkClass(active)}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {label} <span class="text-muted-foreground">({count})</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ))
+    }
+  </div>
+</nav>

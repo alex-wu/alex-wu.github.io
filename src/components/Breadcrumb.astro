@@ -44,7 +44,10 @@ if (breadcrumbList[0] === "posts") {
 
 // if breadcrumb is Home > Tags > [tag] > [page] <etc>
 // replace [tag] > [page] with localized [tag] (page number)
-if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
+if (
+  ["tags", "years"].includes(breadcrumbList[0] ?? "") &&
+  !isNaN(Number(breadcrumbList[2]))
+) {
   breadcrumbList.splice(
     1,
     3,
@@ -54,6 +57,14 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
         : `(${t.pagination.page.toLowerCase()} ${breadcrumbList[2]})`
     }`
   );
+}
+
+// Own edit: tag and year listings sit under Posts (Home > Posts > tag).
+if (
+  ["tags", "years"].includes(breadcrumbList[0] ?? "") &&
+  breadcrumbList.length > 1
+) {
+  breadcrumbList[0] = "posts";
 }
 ---
 
