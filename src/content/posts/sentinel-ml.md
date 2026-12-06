@@ -15,7 +15,7 @@ ogImage: ../../assets/images/posts/sentinel-ml/slide-project-aims.jpg
 
 A lie can travel halfway around the world while the truth is still putting on its shoes. These days the lie also has a recommendation algorithm. SentinelML asks a practical question: **can a lightweight model detect misinformation well enough, and fast enough, to keep up?**
 
-It was my dissertation for the Higher Diploma in Science in Data Analytics at Dublin Business School (2025, First Class Honours). I compared a fast, lightweight model (**FastText**) with a slower, more accurate transformer (**DistilBERT**), then designed a system that gets the benefits of both.
+It was my data analytics dissertation. I compared a fast, lightweight model (**FastText**) with a slower, more accurate transformer (**DistilBERT**), then designed a system that gets the benefits of both.
 
 > [!NOTE] At a glance
 >

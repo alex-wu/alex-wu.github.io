@@ -1,5 +1,5 @@
 ---
-title: "Job Market Analyzer: is AI really eating data jobs? I built a pipeline to check"
+title: "Job Market Pulse: is AI really eating data jobs? I built a pipeline to check"
 description: "A free, self-running data pipeline and dashboard that tracks 10,000+ data-analyst job postings across the UK and Spain every week: demand, salaries, remote work and skills."
 pubDatetime: 2026-12-06T12:00:00Z
 featured: true
@@ -10,12 +10,15 @@ tags:
   - data-analytics
   - python
   - github-actions
-ogImage: ../../assets/images/posts/job-market-analyzer/dashboard-overview.jpg
+ogImage: ../../assets/images/posts/job-market-pulse/dashboard-overview.jpg
 ---
 
 Every few weeks someone announces that AI has made data analysts obsolete. I wanted something better than vibes, so I built a pipeline that collects real job postings every Monday and a dashboard to show what the market is actually doing.
 
 It has been running unattended since May 2026. It costs nothing to run and needs no server. If something breaks, it files a bug report about itself.
+
+> [!WARNING] Numbers in this post are a snapshot from 30 November 2026
+> The data refreshes every Monday, so the figures and screenshots here will drift from the live dashboard. For current numbers, [check the dashboard](https://alex-wu.github.io/jobmarket_analyzer/).
 
 > [!NOTE] At a glance
 >
@@ -26,7 +29,7 @@ It has been running unattended since May 2026. It costs nothing to run and needs
 > - **Stack:** Python, DuckDB, Parquet, GitHub Actions, Observable Framework, SQLite in the browser (WebAssembly)
 > - **Running cost:** €0
 
-![Job Market Analyzer overview page: market pulse cards showing weekly postings, median salary, salary disclosure rate and remote share](../../assets/images/posts/job-market-analyzer/dashboard-overview.jpg)
+![Job Market Pulse overview page: market pulse cards showing weekly postings, median salary, salary disclosure rate and remote share](../../assets/images/posts/job-market-pulse/dashboard-overview.jpg)
 _The overview page. Every number updates itself each Monday._
 
 ## Why I built it
@@ -50,7 +53,7 @@ In plain terms, every Monday morning:
 
 Every posting on the dashboard links back to the original ad, so you can check any data point.
 
-![Pipeline architecture: weekly cron, fetch, normalise and dated release in the Python pipeline; then accumulate, latest release, build and dashboard in delivery](../../assets/images/posts/job-market-analyzer/pipeline-architecture.png)
+![Pipeline architecture: weekly cron, fetch, normalise and dated release in the Python pipeline; then accumulate, latest release, build and dashboard in delivery](../../assets/images/posts/job-market-pulse/pipeline-architecture.png)
 
 ## A tour of the dashboard
 
@@ -60,23 +63,23 @@ The dashboard has nine pages. Filters for country, work arrangement, occupation 
 
 Every dot is one posting. Blue dots are salaries the employer stated in the ad; yellow dots are Adzuna's estimates for ads that gave no salary. One click hides the estimates, because a guess is not an offer.
 
-![Salary distribution chart: a density curve over a dot histogram of 7,688 postings, median €63k, with stated salaries in blue and Adzuna estimates in yellow](../../assets/images/posts/job-market-analyzer/salary-distribution.jpg)
+![Salary distribution chart: a density curve over a dot histogram of 7,688 postings, median €63k, with stated salaries in blue and Adzuna estimates in yellow](../../assets/images/posts/job-market-pulse/salary-distribution.jpg)
 
 ### Weekly trends
 
 Posting volume and median salary per week, by country. Trends are where an archive pays off: a one-off scrape can't show you change over time.
 
-![Weekly trend charts: postings per week by country, and median salary by country, January to November 2026](../../assets/images/posts/job-market-analyzer/weekly-trends.jpg)
+![Weekly trend charts: postings per week by country, and median salary by country, January to November 2026](../../assets/images/posts/job-market-pulse/weekly-trends.jpg)
 
 ### Skills, roles and geography
 
 The top job titles, the 25 most requested skills, an occupation mix, and a choropleth map of Europe that already has space for more countries.
 
-![Skills and roles page: top 15 job titles led by Data Analyst, and top 25 skills including statistics, SQL, business intelligence and Python](../../assets/images/posts/job-market-analyzer/skills-and-titles.jpg)
+![Skills and roles page: top 15 job titles led by Data Analyst, and top 25 skills including statistics, SQL, business intelligence and Python](../../assets/images/posts/job-market-pulse/skills-and-titles.jpg)
 
-![Map of Europe shaded by posting volume, with the UK and Spain highlighted](../../assets/images/posts/job-market-analyzer/geography-map.jpg)
+![Map of Europe shaded by posting volume, with the UK and Spain highlighted](../../assets/images/posts/job-market-pulse/geography-map.jpg)
 
-## What the data says so far
+## What the data says (as of 30 November 2026)
 
 The short version: **data analysts are not extinct.** In the last complete week of November the pipeline found about 360 new data-analyst postings across just two countries, and roughly 1,000 to 1,300 new postings arrive each week overall.
 
