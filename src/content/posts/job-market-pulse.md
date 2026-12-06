@@ -10,7 +10,6 @@ tags:
   - data-analytics
   - python
   - github-actions
-ogImage: ../../assets/images/posts/job-market-pulse/dashboard-overview.jpg
 ---
 
 Every few weeks someone announces that AI has made data analysts obsolete. I wanted something better than vibes, so I built a pipeline that collects real job postings every Monday and a dashboard to show what the market is actually doing.
